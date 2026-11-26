@@ -17,7 +17,7 @@ const fortunes: Fortune[] = [
 export default function FortunePage() {
   const { shrines } = useClientSiteData();
   const [drawing, setDrawing] = useState(false);
-  const [result, setResult] = useState<{ fortune: Fortune; shrineName: string | null } | null>(null);
+  const [result, setResult] = useState<{ fortune: Fortune; shrine: { name: string; slug: string } | null } | null>(null);
 
   function drawFortune() {
     if (drawing) return;
@@ -25,7 +25,7 @@ export default function FortunePage() {
     window.setTimeout(() => {
       const fortune = fortunes[Math.floor(Math.random() * fortunes.length)];
       const shrine = shrines.length ? shrines[Math.floor(Math.random() * shrines.length)] : null;
-      setResult({ fortune, shrineName: shrine?.name ?? null });
+      setResult({ fortune, shrine: shrine ? { name: shrine.name, slug: shrine.slug } : null });
       setDrawing(false);
     }, 900);
   }
@@ -59,7 +59,7 @@ export default function FortunePage() {
               <div><dt>お参り</dt><dd>{result.fortune.travel}</dd></div>
               <div><dt>心がけ</dt><dd>{result.fortune.advice}</dd></div>
             </dl>
-            {result.shrineName && <p className="fortune-recommendation">今日のご縁先 <strong>{result.shrineName}</strong></p>}
+            {result.shrine && <p className="fortune-recommendation">今日のご縁先 <strong><Link href={`/shrines/detail?slug=${encodeURIComponent(result.shrine.slug)}`}>{result.shrine.name} →</Link></strong></p>}
             <Link href="/" className="outline-button">神社を探す →</Link>
           </article>
         )}

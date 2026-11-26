@@ -85,7 +85,7 @@ export default function CollectionPage() {
         <Link href="/" className="goshuincho-back">← 参道へ戻る</Link>
         <p className="eyebrow">MY SHRINE BOOK</p>
         <h1>わたしの御朱印帳</h1>
-        <p>参拝の足あとと、神様とのご縁を一冊に。</p>
+        <p>参拝記録から、ご縁の足あとを一冊に。表示される朱印はアプリ内の記念表示で、神社の御朱印ではありません。</p>
       </header>
 
       {!user ? (
@@ -93,9 +93,11 @@ export default function CollectionPage() {
           <div className="ema-panel collection-login">
             <span aria-hidden="true">⛩</span>
             <strong>参拝の記録をひらく</strong>
-            <p>ログインすると、御朱印帳や参拝の歩みを自分の記録からご覧いただけます。</p>
-            <Link className="primary-button" href="/login">ログイン / 新規登録</Link>
+            <p>登録後、神社の詳細で参拝日を記録すると、この帳面に記念の朱印が並びます。日付やメモの編集は参拝記録から行えます。</p>
+            <Link className="primary-button" href="/login?next=%2Fcollection">ログイン / 新規登録</Link>
           </div>
+          <h2>登録後の見本</h2><p>これは見本で、実際の参拝記録ではありません。</p>
+          <div className="goshuin-grid"><GoshuinStamp entry={{ id: "sample", shrineName: "ご縁神社（見本）", prefecture: "参拝の記録", visitedAt: "2026.01.01", deities: [], lineages: [], benefits: [] }} /></div>
         </section>
       ) : (
         <>
@@ -113,7 +115,7 @@ export default function CollectionPage() {
           </section>
 
           <section className="collection-section section-pad">
-            <div className="section-heading"><div><p className="eyebrow">GOSHUIN · 朱印</p><h2>集めた御朱印</h2></div><span>{entries.length}件</span></div>
+            <div className="section-heading"><div><p className="eyebrow">GOSHUIN · 朱印</p><h2>参拝の記念印</h2></div><span>{entries.length}件</span></div>
             {isLoading ? <p role="status">参拝帳を開いています…</p> : entries.length ? (
               <div className="goshuin-grid">{entries.map((entry) => <GoshuinStamp key={entry.id} entry={entry} />)}</div>
             ) : (

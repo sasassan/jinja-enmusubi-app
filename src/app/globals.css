@@ -2009,7 +2009,7 @@ body {
     radial-gradient(ellipse at 74% 64%, rgba(139, 115, 72, .02) 0 1px, transparent 1.5px);
   background-size: auto, auto, 9px 9px, 13px 13px;
 }
-main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+main { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
 
 .site-header {
   background-color: #533824;
@@ -2126,7 +2126,7 @@ main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   justify-content: center;
   gap: 1px;
   text-decoration: none;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   border-radius: 5px;
 }
@@ -2515,7 +2515,7 @@ html:not([data-theme="dark"]) .map-preview { background: linear-gradient(135deg,
   .collection-summary { grid-template-columns: 75px 1fr; gap: 12px; }
   .level-seal { min-height: 96px; }
   .visit-calendar { gap: 2px; }
-  .bottom-nav a { font-size: 9px; }
+  .bottom-nav a { font-size: 11px; }
 }
 .shrine-detail-hero {
   min-height: 300px;
@@ -2613,4 +2613,11 @@ html[data-theme="dark"] .contribution-card { border-color: var(--line); backgrou
 html[data-theme="dark"] .contribution-editor .auth-field select,
 html[data-theme="dark"] .contribution-editor .auth-field textarea,
 html[data-theme="dark"] .contribution-item-actions button { border-color: var(--line); color: var(--ink); background: var(--surface); }
+
+.advanced-filters summary { cursor: pointer; font-weight: 700; min-height: 44px; }
+.advanced-filters > div { margin-top: 16px; }
+.visit-guide p { color: var(--ink-soft); line-height: 1.8; }
+html[data-theme="dark"] .reading, html[data-theme="dark"] .source small, html[data-theme="dark"] .auth-note, html[data-theme="dark"] .contribution-card-heading time { color: #e2d9c9; font-size: 13px; }
+html[data-theme="dark"] .fortune-recommendation strong a { color: #ffd3a5; }
+.detail-sheet { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
 

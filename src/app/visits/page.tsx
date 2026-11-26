@@ -99,7 +99,7 @@ export default function VisitsPage() {
             <DeityMotif />
             <strong>ログインが必要です</strong>
             <p>参拝記録を見るには、ログインしてください。</p>
-            <Link href="/login" className="primary-button">
+            <Link href="/login?next=%2Fvisits" className="primary-button">
               ログイン / 新規登録
             </Link>
           </div>

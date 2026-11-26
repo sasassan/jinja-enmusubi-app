@@ -9,7 +9,7 @@ const navigation = [
   { href: "/map", icon: "地図", label: "地図" },
   { href: "/fortune", icon: "みくじ", label: "おみくじ" },
   { href: "/collection", icon: "朱印", label: "御朱印帳" },
-  { href: "/visits", icon: "参", label: "参拝者" },
+  { href: "/visits", icon: "参", label: "参拝記録" },
 ];
 
 function isDaytime(date = new Date()) {

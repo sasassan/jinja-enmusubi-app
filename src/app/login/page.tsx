@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
@@ -11,6 +11,8 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const next = useSearchParams().get("next") ?? "/";
+  const returnTo = next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,7 +28,7 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/");
+      router.push(returnTo);
       router.refresh();
     } catch {
       setError("ログイン機能を現在利用できません。時間をおいて再度お試しください。");
@@ -95,7 +97,7 @@ export default function LoginPage() {
         <div className="auth-footer">
           <p>
             アカウントをお持ちでない方は
-            <Link href="/signup">新規登録</Link>
+            <Link href={`/signup?next=${encodeURIComponent(returnTo)}`}>新規登録</Link>
           </p>
           <p className="auth-note">
             ログインすると、

@@ -295,8 +295,8 @@ export default function ShrineExplorer({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="お探しの神社は？ 神社名・地域・御祭神"
-            aria-label="お探しの神社は？ 神社名、地域、御祭神から検索"
+            placeholder="神社名・地域・御利益で検索"
+            aria-label="神社名、地域、御利益から検索"
           />
         </label>
       </section>
@@ -307,7 +307,7 @@ export default function ShrineExplorer({
           <h2>想いから探す（複数選択で絞り込み）</h2>
         </div>
         <div className="discovery-grid">
-          {discoveryGroups.map((group) => (
+          {discoveryGroups.filter((group) => group.value === "benefit").map((group) => (
             <div className="discovery-card" key={group.value}>
               <p>{group.label}</p>
               <div>
@@ -329,7 +329,10 @@ export default function ShrineExplorer({
             </div>
           ))}
 
-          <div className="discovery-card">
+          <details className="discovery-card advanced-filters">
+            <summary>詳細条件（祭神・信仰系統・人物）</summary>
+            {discoveryGroups.filter((group) => group.value !== "benefit").map((group) => <div key={group.value}><p>{group.label}</p><div>{group.items.map((item) => <button key={item} className={filters[group.value as keyof Filters] === item ? "chip active" : "chip"} onClick={() => setSingleFilter(group.value as keyof Filters, item)}>{item}</button>)}</div>{group.value === "deity" && <Link href="/deities" className="discovery-more-link">すべての神様を見る →</Link>}</div>)}
+            <div>
             <p>人物から探す</p>
             <div>
               {figureNames.slice(0, 4).map((item) => (
@@ -346,7 +349,8 @@ export default function ShrineExplorer({
             <Link href="/figures" className="discovery-more-link">
               すべての人物を見る →
             </Link>
-          </div>
+            </div>
+          </details>
 
           <div className="discovery-card">
             <p>地域から探す</p>
@@ -526,6 +530,15 @@ export default function ShrineExplorer({
         </div>
       </section>
 
+      <section className="section-pad visit-guide">
+        <p className="eyebrow">VISIT GUIDE</p><h2>初めての神社参拝ガイド</h2>
+        <h3>鳥居</h3><p>鳥居の前で軽く一礼してからくぐります。参道の中央を避け、端を歩くと丁寧です。</p>
+        <h3>手水</h3><p>柄杓がある場合は右手で水を汲み、左手、右手の順に清めます。左手に水を受けて口をすすぎ、左手を流し、柄杓を立てて柄を洗います。口を柄杓につけず、神社の案内に従いましょう。</p>
+        <h3>拝礼</h3><p>賽銭を静かに納め、鈴があれば鳴らします。一般的には二礼二拍手一礼ですが、作法が異なる神社もあるため、現地の案内を優先してください。</p>
+      </section>
+      <section className="section-pad visit-guide">
+        <p className="eyebrow">WALKING COURSE</p><h2>地元の神社散歩コース</h2><p>地図で近くの神社を探し、移動距離や開門時間を確認しながら、無理のない範囲で最大5社を選んで巡りましょう。</p><Link href="/map" className="outline-button">地図を開く →</Link>
+      </section>
       <footer className="site-footer">
         <p>神社御縁 — その土地の神様と、あなたを結ぶ。</p>
         <Link href="/privacy">プライバシーポリシー</Link>
@@ -698,7 +711,7 @@ export default function ShrineExplorer({
                   <div className="visit-login-prompt">
                     <p>参拝記録を保存するには、ログインが必要です。</p>
                     <div className="sheet-actions">
-                      <Link href="/login" className="primary-button">
+                      <Link href={`/login?next=${encodeURIComponent(`/shrines/detail?slug=${encodeURIComponent(selected.slug)}`)}`} className="primary-button">
                         ログイン / 新規登録
                       </Link>
                       <button className="outline-button" onClick={() => setShowVisitForm(false)}>

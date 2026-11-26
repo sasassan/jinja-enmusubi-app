@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export default function SignupPage() {
@@ -14,6 +14,8 @@ export default function SignupPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const router = useRouter();
+  const next = useSearchParams().get("next") ?? "/";
+  const returnTo = next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,7 +61,7 @@ export default function SignupPage() {
           }
         }
         setSuccess(true);
-        router.push("/");
+        router.push(returnTo);
         router.refresh();
       } else {
         setSuccess(true);
@@ -98,7 +100,7 @@ export default function SignupPage() {
               確認メールをお送りした場合は、メール内のリンクをクリックして登録を完了してください。
             </p>
             <p className="auth-note">
-              <Link href="/login">ログイン画面へ</Link>
+              <Link href={`/login?next=${encodeURIComponent(returnTo)}`}>ログイン画面へ</Link>
             </p>
           </div>
         ) : (
@@ -166,7 +168,7 @@ export default function SignupPage() {
         <div className="auth-footer">
           <p>
             すでにアカウントをお持ちの方は
-            <Link href="/login">ログイン</Link>
+            <Link href={`/login?next=${encodeURIComponent(returnTo)}`}>ログイン</Link>
           </p>
         </div>
       </section>
