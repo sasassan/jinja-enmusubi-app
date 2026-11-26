@@ -5,6 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { Shrine, Figure } from "@/lib/types";
+import type { LatLngBounds } from "leaflet";
 import { DeityMotif } from "@/components/motifs/DeityMotifs";
 import {
   EMPTY_FILTERS,
@@ -58,6 +59,8 @@ export default function MapPageClient({
   const [focusSlug, setFocusSlug] = useState<string | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [geo, setGeo] = useState<GeoState>({ status: "idle" });
+  const currentBounds = useRef<LatLngBounds | null>(null);
+  const [searchBounds, setSearchBounds] = useState<LatLngBounds | null>(null);
 
   // URL クエリから検索条件を復元する。useSearchParams は CSR 完了後に値が確定するため、
   // useState の遅延初期化では空の searchParams が使われることがある。初回マウント時に一度だけ復元する。
@@ -128,7 +131,7 @@ export default function MapPageClient({
   }
 
   const shrinesWithDistance = useMemo(() => withDistance(shrines, geo), [shrines, geo]);
-  const results = useMemo(
+  const filteredResults = useMemo(
     () =>
       filterShrines(shrinesWithDistance, {
         query: debouncedQuery,
@@ -138,7 +141,10 @@ export default function MapPageClient({
       }),
     [shrinesWithDistance, debouncedQuery, filters, radiusKm, geo.status]
   );
-  const resultKey = JSON.stringify([debouncedQuery, filters, radiusKm, geo.status]);
+  const results = useMemo(() => searchBounds
+    ? filteredResults.filter(({ shrine }) => searchBounds.contains([shrine.latitude, shrine.longitude]))
+    : filteredResults, [filteredResults, searchBounds]);
+  const resultKey = JSON.stringify([debouncedQuery, filters, radiusKm, geo.status, searchBounds?.toBBoxString()]);
   const visibleResultCount = visibleResults.key === resultKey ? visibleResults.count : MAP_RESULT_PAGE_SIZE;
   const visibleResultItems = results.slice(0, visibleResultCount);
 
@@ -266,13 +272,18 @@ export default function MapPageClient({
         )}
       </div>
 
-      <MapView shrines={results} geo={geo} focusSlug={focusSlug} highlightResults={hasSearchConditions} />
+      <MapView shrines={results} geo={geo} focusSlug={focusSlug} highlightResults={hasSearchConditions && !searchBounds} onBoundsChange={(bounds) => { currentBounds.current = bounds; }} />
+      <div className="section-pad">
+        <button className="outline-button" onClick={() => setSearchBounds(currentBounds.current)}>この地図範囲で検索</button>
+        {searchBounds && <button className="clear-filter" onClick={() => setSearchBounds(null)}>地図範囲の絞り込みを解除</button>}
+      </div>
 
       <section className="map-results section-pad">
         <div className="section-heading">
           <div>
             <p className="eyebrow">SHRINES ON MAP</p>
-            <h2>地図上の神社</h2>
+            <h2>{searchBounds ? "指定した地図範囲の神社" : filters.prefecture ? `${filters.prefecture}の神社` : filters.region ? `${filters.region}の神社` : "全国の神社"}</h2>
+            <p>{searchBounds ? "検索ボタンを押した時点の地図範囲と検索条件が対象です。" : "一覧は検索条件に一致する神社です。地図を移動しても一覧は変わりません。"}</p>
           </div>
           <span>{isLoading ? "読み込み中…" : `${results.length}件`}</span>
         </div>
@@ -285,10 +296,12 @@ export default function MapPageClient({
                 <Link href={`/shrines/detail?slug=${encodeURIComponent(shrine.slug)}`} key={shrine.id} className="entity-card map-result-card">
                   <div className="shrine-copy">
                     <p className="eyebrow">
-                      {shrine.prefecture}
+                      {shrine.prefecture}{shrine.municipality ? ` · ${shrine.municipality}` : ""}
                       {distanceKm != null ? ` · 現在地から約${distanceKm.toFixed(1)}km` : ""}
                     </p>
                     <h3>{shrine.name}</h3>
+                    {shrine.address && <p>{shrine.address}</p>}
+                    <p>{shrine.sources.length ? "出典あり" : "出典未確認"}</p>
                     <p className="reading">{shrine.reading}</p>
                     <div className="tags">
                       {(shrine.deities.length > 0 ? shrine.deities.slice(0, 2) : ["御祭神情報なし"]).map((item) => (

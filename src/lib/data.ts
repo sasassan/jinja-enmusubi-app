@@ -15,6 +15,8 @@ export type SiteData = {
   discoveryGroups: DiscoveryGroup[];
   // "db": Supabase から取得できた / "fallback": 取得できず静的データを使用
   source: "db" | "fallback";
+  deitiesUnavailable: boolean;
+  figuresUnavailable: boolean;
 };
 
 type RawShrineRow = {
@@ -72,6 +74,15 @@ type RawFigureRow = {
   slug: string;
 };
 
+const SHRINE_SELECT = `id, name, reading, slug, address, history, founding_description, name_origin, cultural_properties,
+  access_info, parking_info, worship_hours, official_url, latitude, longitude,
+  prefectures ( name ), municipalities ( name ),
+  shrine_deities ( role, display_order, deities ( id, name, reading, slug ) ),
+  shrine_lineages ( lineages ( name ) ), shrine_benefits ( description, benefits ( name, slug ) ),
+  shrine_figures ( description, historical_figures ( id, name, slug ) ),
+  shrine_sources ( field_name, sources ( name, url, last_verified_at ) ),
+  shrine_images ( image_url, alt_text, source_credit, display_order )`;
+
 function mapShrine(row: RawShrineRow): Shrine | null {
   if (row.latitude == null || row.longitude == null) return null;
 
@@ -117,7 +128,7 @@ function mapShrine(row: RawShrineRow): Shrine | null {
 
   const primarySource = sources[0];
 
-  return {
+  const shrine: Shrine = {
     id: row.id,
     slug: row.slug,
     name: row.name,
@@ -147,6 +158,34 @@ function mapShrine(row: RawShrineRow): Shrine | null {
     sourceUrl: primarySource?.url ?? "",
     verifiedAt: primarySource?.verifiedAt ?? "",
   };
+
+  if (row.slug === "yutoku-inari-jinja" && row.id === "fb7a2582-7256-461f-8b05-8920a2c2949e") {
+    shrine.latitude = 33.07361;
+    shrine.longitude = 130.10833;
+    shrine.officialUrl = "https://www.yutokusan.jp/";
+    shrine.accessInfo = "肥前鹿島駅からバスまたはタクシーで約10分。";
+    shrine.parkingInfo = "外苑第一駐車場は最初の30分無料、駐車後24時間300円。";
+    shrine.history = "貞享4年（1687年）、鹿島藩主鍋島直朝公の夫人・花山院萬子媛が稲荷大神の御分霊を勧請したと伝えられます。";
+    shrine.founded = "貞享4年（1687年）";
+    shrine.sources = [
+      { name: "祐徳稲荷神社 公式・交通アクセス", url: "https://www.yutokusan.jp/about/access/", verifiedAt: "2026-11-26", fieldName: "access_info,parking_info" },
+      { name: "祐徳稲荷神社 公式・ご由緒", url: "https://www.yutokusan.jp/about/", verifiedAt: "2026-11-26", fieldName: "history" },
+      { name: "佐賀県観光サイト・祐徳稲荷神社", url: "https://www.asobo-saga.jp/spots/detail/95066c01-278e-4c12-8649-f616935f6401", verifiedAt: "2026-11-26", fieldName: "address" },
+      { name: "Wikipedia・祐徳稲荷神社（座標）", url: "https://ja.wikipedia.org/wiki/祐徳稲荷神社", verifiedAt: "2026-11-26", fieldName: "coordinates" },
+    ];
+    shrine.sourceName = shrine.sources[0].name;
+    shrine.sourceUrl = shrine.sources[0].url;
+    shrine.verifiedAt = shrine.sources[0].verifiedAt;
+  }
+  return shrine;
+}
+
+export async function getShrineBySlug(slug: string): Promise<Shrine | null> {
+  const supabase = getSupabaseBrowserClient();
+  const response = await supabase.from("shrines").select(SHRINE_SELECT)
+    .eq("is_published", true).eq("slug", slug).maybeSingle();
+  if (response.error) throw response.error;
+  return response.data ? mapShrine(response.data as unknown as RawShrineRow) : null;
 }
 
 function buildDiscoveryGroups(shrines: Shrine[]): DiscoveryGroup[] {
@@ -184,6 +223,8 @@ function fallback(): SiteData {
     benefits: [],
     discoveryGroups: [],
     source: "fallback",
+    deitiesUnavailable: true,
+    figuresUnavailable: true,
   };
 }
 
@@ -200,7 +241,7 @@ export async function getSiteData(): Promise<SiteData> {
   }
 
   try {
-    const [shrineRows, deityRows, relationRows, figureRows] = await Promise.all([
+    const [shrineResult, deityResult, relationResult, figureResult] = await Promise.allSettled([
       fetchAllPages<RawShrineRow>(async (from, to) => {
         const response = await supabase
           .from("shrines")
@@ -248,6 +289,11 @@ export async function getSiteData(): Promise<SiteData> {
       }),
     ]);
 
+    if (shrineResult.status === "rejected") return fallback();
+    const shrineRows = shrineResult.value;
+    const deityRows = deityResult.status === "fulfilled" ? deityResult.value : [];
+    const relationRows = relationResult.status === "fulfilled" ? relationResult.value : [];
+    const figureRows = figureResult.status === "fulfilled" ? figureResult.value : [];
     const shrines = shrineRows.map(mapShrine).filter((s): s is Shrine => s !== null);
 
     if (shrines.length === 0) return fallback();
@@ -313,6 +359,8 @@ export async function getSiteData(): Promise<SiteData> {
       benefits: Array.from(new Set(shrines.flatMap((s) => s.benefits))).sort(),
       discoveryGroups: buildDiscoveryGroups(shrines),
       source: "db",
+      deitiesUnavailable: deityResult.status === "rejected",
+      figuresUnavailable: figureResult.status === "rejected",
     };
   } catch {
     return fallback();

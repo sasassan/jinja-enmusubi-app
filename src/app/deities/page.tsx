@@ -5,7 +5,7 @@ import { useClientSiteData } from "@/components/ClientSiteData";
 import { DeityMotif } from "@/components/motifs/DeityMotifs";
 
 export default function DeitiesPage() {
-  const { deities, source, isLoading } = useClientSiteData();
+  const { deities, source, isLoading, retry, deitiesUnavailable } = useClientSiteData();
 
   return (
     <main>
@@ -17,9 +17,9 @@ export default function DeitiesPage() {
 
       {isLoading && <p className="auth-note" role="status">読み込み中…</p>}
 
-      {source === "fallback" && !isLoading && (
-        <p className="data-fallback-notice" role="status">
-          現在データを読み込めません。ネットワーク環境をご確認のうえ再度お試しください。
+      {(source === "fallback" || deitiesUnavailable) && !isLoading && (
+        <p className="data-fallback-notice" role="alert">
+          神様データを取得できませんでした。通信状況を確認して再度お試しください。 <button onClick={retry}>再試行</button>
         </p>
       )}
 
@@ -40,7 +40,7 @@ export default function DeitiesPage() {
             <p className="eyebrow">DEITIES</p>
             <h2>神様一覧</h2>
           </div>
-          <span>{deities.length}柱</span>
+          <span>{isLoading ? "読み込み中…" : source === "db" && !deitiesUnavailable ? `${deities.length}柱` : "取得失敗"}</span>
         </div>
         <div className="entity-list">
           {deities.map((deity) => (
@@ -62,7 +62,7 @@ export default function DeitiesPage() {
             </Link>
           ))}
         </div>
-        {deities.length === 0 && (
+        {!isLoading && source === "db" && !deitiesUnavailable && deities.length === 0 && (
           <div className="empty-state">
             <DeityMotif />
             <strong>神様データが見つかりませんでした</strong>

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from "react-leaflet";
 import MarkerClusterGroup from "react-leaflet-cluster";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -75,6 +75,12 @@ function FlyToCurrentLocation({ latitude, longitude }: { latitude: number | null
   return null;
 }
 
+function TrackBounds({ onBoundsChange }: { onBoundsChange: (bounds: L.LatLngBounds) => void }) {
+  const map = useMapEvents({ moveend: () => onBoundsChange(map.getBounds()) });
+  useEffect(() => { onBoundsChange(map.getBounds()); }, [map, onBoundsChange]);
+  return null;
+}
+
 export type MapMarkerShrine = { shrine: Shrine; distanceKm: number | null };
 
 export default function MapView({
@@ -82,11 +88,13 @@ export default function MapView({
   geo,
   focusSlug,
   highlightResults,
+  onBoundsChange,
 }: {
   shrines: MapMarkerShrine[];
   geo: GeoState;
   focusSlug: string | null;
   highlightResults: boolean;
+  onBoundsChange: (bounds: L.LatLngBounds) => void;
 }) {
   const [tileError, setTileError] = useState(false);
   const [isOffline, setIsOffline] = useState(() => typeof navigator !== "undefined" && !navigator.onLine);
@@ -134,6 +142,7 @@ export default function MapView({
         style={{ height: "100%", width: "100%" }}
         aria-label="神社の位置を示す地図。マーカーはTabキーで移動でき、EnterまたはSpaceで詳細情報を開きます。"
       >
+        <TrackBounds onBoundsChange={onBoundsChange} />
         <TileLayer
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors'

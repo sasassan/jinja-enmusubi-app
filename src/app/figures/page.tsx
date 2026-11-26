@@ -5,7 +5,7 @@ import { useClientSiteData } from "@/components/ClientSiteData";
 import { DeityMotif } from "@/components/motifs/DeityMotifs";
 
 export default function FiguresPage() {
-  const { figures, source, isLoading } = useClientSiteData();
+  const { figures, source, isLoading, retry, figuresUnavailable } = useClientSiteData();
 
   return (
     <main>
@@ -17,9 +17,9 @@ export default function FiguresPage() {
 
       {isLoading && <p className="auth-note" role="status">読み込み中…</p>}
 
-      {source === "fallback" && !isLoading && (
-        <p className="data-fallback-notice" role="status">
-          現在データを読み込めません。ネットワーク環境をご確認のうえ再度お試しください。
+      {(source === "fallback" || figuresUnavailable) && !isLoading && (
+        <p className="data-fallback-notice" role="alert">
+          人物データを取得できませんでした。通信状況を確認して再度お試しください。 <button onClick={retry}>再試行</button>
         </p>
       )}
 
@@ -38,7 +38,7 @@ export default function FiguresPage() {
             <p className="eyebrow">FIGURES</p>
             <h2>人物一覧</h2>
           </div>
-          <span>{figures.length}名</span>
+          <span>{isLoading ? "読み込み中…" : source === "db" && !figuresUnavailable ? `${figures.length}名` : "取得失敗"}</span>
         </div>
         <div className="entity-list">
           {figures.map((figure) => (
@@ -57,7 +57,7 @@ export default function FiguresPage() {
             </Link>
           ))}
         </div>
-        {figures.length === 0 && (
+        {!isLoading && source === "db" && !figuresUnavailable && figures.length === 0 && (
           <div className="empty-state">
             <DeityMotif />
             <strong>人物データが見つかりませんでした</strong>

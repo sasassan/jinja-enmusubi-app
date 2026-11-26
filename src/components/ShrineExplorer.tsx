@@ -67,10 +67,12 @@ function ShrineCard({
       </div>
       <div className="shrine-copy">
         <p className="eyebrow">
-          {shrine.prefecture}
+          {shrine.prefecture}{shrine.municipality ? ` · ${shrine.municipality}` : ""}
           {distanceKm != null ? ` · 現在地から約${distanceKm.toFixed(1)}km` : ""}
         </p>
         <h3>{shrine.name}</h3>
+        {shrine.address && <p>{shrine.address}</p>}
+        <p>{shrine.sources.length ? "出典あり" : "出典未確認"}</p>
         <p className="reading">{shrine.reading}</p>
         <div className="tags">
           {(shrine.deities.length > 0 ? shrine.deities.slice(0, 2) : ["御祭神情報なし"]).map((item) => (
@@ -474,7 +476,7 @@ export default function ShrineExplorer({
         <div className="section-heading">
           <div>
             <p className="eyebrow">SHRINES</p>
-            <h2>{activeFilterCount > 0 || query ? "条件に合う神社" : "西九州の神社"}</h2>
+            <h2>{activeFilterCount > 0 || query ? "条件に合う神社" : "全国の神社"}</h2>
           </div>
           <span>{results.length}件</span>
         </div>
@@ -536,6 +538,7 @@ export default function ShrineExplorer({
               ×
             </button>
             <p className="eyebrow">{selected.prefecture}{selected.municipality ? ` · ${selected.municipality}` : ""}</p>
+            <p>{selected.address || "所在地未登録"}</p>
             <div className="detail-sheet-header">
               <div className="detail-motif" aria-hidden="true">
                 <DeityMotif deities={selected.deities} lineages={selected.lineages} benefits={selected.benefits} />
@@ -654,6 +657,7 @@ export default function ShrineExplorer({
             )}
 
             <div className="sheet-actions">
+              <Link href={`/shrines/detail?slug=${encodeURIComponent(selected.slug)}`} className="outline-button">神社の詳細を見る</Link>
               <a
                 href={`https://www.google.com/maps/dir/?api=1&destination=${selected.latitude},${selected.longitude}`}
                 target="_blank"
