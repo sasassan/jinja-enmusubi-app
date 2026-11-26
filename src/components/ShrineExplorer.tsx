@@ -60,7 +60,7 @@ function ShrineCard({
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") onSelect(shrine);
       }}
-      aria-label={`${shrine.name}の詳細を見る`}
+      aria-label={`${shrine.name}、${shrine.address || [shrine.prefecture, shrine.municipality].filter(Boolean).join(" ") || "所在地未登録"}の詳細を見る`}
     >
       <div className="motif-tile" aria-hidden="true">
         <DeityMotif deities={shrine.deities} lineages={shrine.lineages} benefits={shrine.benefits} />
