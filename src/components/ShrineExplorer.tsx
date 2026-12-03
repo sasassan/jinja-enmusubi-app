@@ -10,6 +10,7 @@ import {
   decodeFiltersFromParams,
   encodeFiltersToParams,
   filterShrines,
+  hasDetailedAddress,
   REGION_GROUPS,
   withDistance,
   type Filters,
@@ -51,6 +52,7 @@ function ShrineCard({
   distanceKm?: number | null;
   onSelect: (shrine: Shrine) => void;
 }) {
+  const detailedAddress = hasDetailedAddress(shrine);
   return (
     <article
       className="shrine-card"
@@ -60,7 +62,7 @@ function ShrineCard({
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") onSelect(shrine);
       }}
-      aria-label={`${shrine.name}、${shrine.address || [shrine.prefecture, shrine.municipality].filter(Boolean).join(" ") || "所在地未登録"}の詳細を見る`}
+      aria-label={`${shrine.name}、${shrine.address || [shrine.prefecture, shrine.municipality].filter(Boolean).join(" ") || "所在地未登録"}、${detailedAddress ? "詳細住所あり" : "詳細住所未確認"}、${shrine.sources.length ? "出典あり" : "出典未確認"}の詳細を見る`}
     >
       <div className="motif-tile" aria-hidden="true">
         <DeityMotif deities={shrine.deities} lineages={shrine.lineages} benefits={shrine.benefits} />
@@ -72,6 +74,7 @@ function ShrineCard({
         </p>
         <h3>{shrine.name}</h3>
         {shrine.address && <p>{shrine.address}</p>}
+        <p>{detailedAddress ? "詳細住所あり" : "詳細住所未確認"}</p>
         <p>{shrine.sources.length ? "出典あり" : "出典未確認"}</p>
         <p className="reading">{shrine.reading}</p>
         <div className="tags">

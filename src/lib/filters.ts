@@ -44,6 +44,15 @@ export type GeoState =
 
 export type ShrineWithDistance = { shrine: Shrine; distanceKm: number | null };
 
+export function hasDetailedAddress(shrine: Shrine): boolean {
+  let address = shrine.address.trim().replace(/\s/g, "");
+  const prefecture = shrine.prefecture.replace(/\s/g, "");
+  const municipality = shrine.municipality.replace(/\s/g, "");
+  if (prefecture && address.startsWith(prefecture)) address = address.slice(prefecture.length);
+  if (municipality && address.startsWith(municipality)) address = address.slice(municipality.length);
+  return Boolean(address) && !/^(?:[^市区町村]+[市区町村])$/.test(address);
+}
+
 /** 現在地(あるいはnull)を基準に、全神社との距離を計算する。 */
 export function withDistance(shrines: Shrine[], geo: GeoState): ShrineWithDistance[] {
   return shrines.map((s) => ({
@@ -92,6 +101,27 @@ export function filterShrines(
 
   if (sortByDistance) {
     filtered.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
+  } else if (normalized) {
+    const groups = new Map<string, ShrineWithDistance[]>();
+    for (const item of filtered) {
+      const name = item.shrine.name.trim().toLowerCase();
+      const group = groups.get(name) ?? [];
+      group.push(item);
+      groups.set(name, group);
+    }
+    for (const group of groups.values()) {
+      group.sort((a, b) => {
+        const score = (shrine: Shrine) => Number(hasDetailedAddress(shrine)) + Number(shrine.sources.length > 0);
+        return score(b.shrine) - score(a.shrine);
+      });
+    }
+    const offsets = new Map<string, number>();
+    return filtered.map((item) => {
+      const name = item.shrine.name.trim().toLowerCase();
+      const offset = offsets.get(name) ?? 0;
+      offsets.set(name, offset + 1);
+      return groups.get(name)![offset];
+    });
   }
   return filtered;
 }
