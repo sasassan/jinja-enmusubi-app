@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { getDeityMythology } from "@/lib/data";
 import { useClientSiteData } from "@/components/ClientSiteData";
 import { DeityMotif } from "@/components/motifs/DeityMotifs";
 import { NearbyShrineList } from "@/components/NearbyShrineList";
@@ -43,13 +45,32 @@ export function DeityDetailClient({ slug }: { slug: string }) {
       <section className="section-pad">
         <div className="detail-meta" style={{ marginTop: 0 }}><div><b>神格</b><p>{deity.divinity || "不明"}</p></div></div>
         <h3>概要</h3><p className="history">{deity.summary || "概要は登録されていません。"}</p>
-        <h3>神話・由緒</h3><p className="history">{deity.mythology || "神話の詳細は登録されていません。"}</p>
+        <h3>神話・由緒</h3><DeityMythology key={deity.slug} slug={deity.slug} />
         {deity.relatedDeities.length > 0 && <><h3>関連する神様</h3><div className="entity-list">{deity.relatedDeities.map((rel) => <Link href={`/deities/${encodeURIComponent(rel.slug)}`} key={rel.slug} className="entity-card"><div className="shrine-copy" style={{ padding: "16px" }}><p className="eyebrow">{rel.relationType}</p><h3>{rel.name}</h3>{rel.note && <p className="reading">{rel.note}</p>}</div></Link>)}</div></>}
         <h3>この神様を祀る神社（現在地から近い順に表示可能）</h3><NearbyShrineList shrines={relatedShrines} />
         <p className="unknown-value" style={{ marginTop: 24 }}>御祭神としての位置づけ: {Object.values(ROLE_LABELS).join(" / ")} のいずれかで神社に祀られます。</p>
       </section>
     </main>
   );
+}
+
+function DeityMythology({ slug }: { slug: string }) {
+  const [result, setResult] = useState<{ status: "loading" | "error" | "ready"; text: string }>({ status: "loading", text: "" });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    getDeityMythology(slug).then((text) => {
+      if (active) setResult({ status: "ready", text });
+    }).catch(() => {
+      if (active) setResult({ status: "error", text: "" });
+    });
+    return () => { active = false; };
+  }, [slug, attempt]);
+
+  if (result.status === "loading") return <p role="status">神話を読み込み中…</p>;
+  if (result.status === "error") return <p role="alert">神話を取得できませんでした。 <button onClick={() => { setResult({ status: "loading", text: "" }); setAttempt((value) => value + 1); }}>再試行</button></p>;
+  return <p className="history">{result.text || "神話の詳細は登録されていません。"}</p>;
 }
 
 export function FigureDetailClient({ slug }: { slug: string }) {

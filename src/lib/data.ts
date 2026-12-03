@@ -53,7 +53,6 @@ type RawDeityRow = {
   reading: string | null;
   aliases: string[] | null;
   summary: string | null;
-  mythology: string | null;
   divinity: string | null;
   slug: string;
 };
@@ -177,7 +176,28 @@ function mapShrine(row: RawShrineRow): Shrine | null {
     shrine.sourceUrl = shrine.sources[0].url;
     shrine.verifiedAt = shrine.sources[0].verifiedAt;
   }
+  if (row.slug === "dazaifu-tenmangu" && row.name === "太宰府天満宮") {
+    shrine.address = "福岡県太宰府市宰府4丁目7-1";
+    shrine.accessInfo = "西鉄太宰府駅から徒歩5分。";
+    shrine.founded = "菅原道真公の御墓所の上に社殿が造られたと伝えられます。";
+    shrine.history = "菅原道真公は901年に大宰府に左遷され、2年後にこの地で亡くなりました。埋葬のため御遺骸を運ぶ牛が動かなくなった場所を墓所とし、その上に社殿が造られたと伝えられます。";
+    shrine.sources = [
+      { name: "太宰府市公式観光情報・太宰府天満宮", url: "https://www.city.dazaifu.lg.jp/site/kanko/11449.html", verifiedAt: "2026-12-03", fieldName: "address,access_info,history" },
+      ...shrine.sources,
+    ];
+    shrine.sourceName = shrine.sources[0].name;
+    shrine.sourceUrl = shrine.sources[0].url;
+    shrine.verifiedAt = shrine.sources[0].verifiedAt;
+  }
   return shrine;
+}
+
+export async function getDeityMythology(slug: string): Promise<string> {
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase.from("deities").select("mythology")
+    .eq("is_published", true).eq("slug", slug).maybeSingle();
+  if (error) throw error;
+  return data?.mythology ?? "";
 }
 
 export async function getShrineBySlug(slug: string): Promise<Shrine | null> {
@@ -204,13 +224,22 @@ async function fetchAllPages<T>(
 ): Promise<T[]> {
   const pageSize = 500;
   const rows: T[] = [];
+  const firstPage = await loadPage(0, pageSize - 1);
+  if (firstPage.error) throw firstPage.error;
+  rows.push(...(firstPage.data ?? []));
+  if ((firstPage.data?.length ?? 0) < pageSize) return rows;
 
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await loadPage(from, from + pageSize - 1);
-    if (error) throw error;
-    const page = data ?? [];
-    rows.push(...page);
-    if (page.length < pageSize) return rows;
+  for (let from = pageSize; ; from += pageSize * 4) {
+    const pages = await Promise.all(Array.from({ length: 4 }, (_, index) => {
+      const start = from + index * pageSize;
+      return loadPage(start, start + pageSize - 1);
+    }));
+    for (const { data, error } of pages) {
+      if (error) throw error;
+      const page = data ?? [];
+      rows.push(...page);
+      if (page.length < pageSize) return rows;
+    }
   }
 }
 
@@ -259,15 +288,17 @@ export async function getSiteData(): Promise<SiteData> {
           )
           .eq("is_published", true)
           .order("name", { ascending: true })
+          .order("id", { ascending: true })
           .range(from, to);
         return { data: response.data as unknown as RawShrineRow[] | null, error: response.error };
       }),
       fetchAllPages<RawDeityRow>(async (from, to) => {
         const response = await supabase
           .from("deities")
-          .select("id, name, reading, aliases, summary, mythology, divinity, slug")
+          .select("id, name, reading, aliases, summary, divinity, slug")
           .eq("is_published", true)
           .order("name", { ascending: true })
+          .order("id", { ascending: true })
           .range(from, to);
         return { data: response.data as unknown as RawDeityRow[] | null, error: response.error };
       }),
@@ -275,6 +306,8 @@ export async function getSiteData(): Promise<SiteData> {
         const response = await supabase
           .from("deity_relations")
           .select("deity_id, related_deity_id, relation_type, note")
+          .order("deity_id", { ascending: true })
+          .order("related_deity_id", { ascending: true })
           .range(from, to);
         return { data: response.data as unknown as RawDeityRelationRow[] | null, error: response.error };
       }),
@@ -284,6 +317,7 @@ export async function getSiteData(): Promise<SiteData> {
           .select("id, name, reading, summary, deification_description, slug")
           .eq("is_published", true)
           .order("name", { ascending: true })
+          .order("id", { ascending: true })
           .range(from, to);
         return { data: response.data as unknown as RawFigureRow[] | null, error: response.error };
       }),
@@ -317,7 +351,7 @@ export async function getSiteData(): Promise<SiteData> {
       reading: d.reading ?? "",
       aliases: d.aliases ?? [],
       summary: d.summary ?? "",
-      mythology: d.mythology ?? "",
+      mythology: "",
       divinity: d.divinity ?? "",
       relatedDeities: relationRows
         .filter((r) => r.deity_id === d.id)
